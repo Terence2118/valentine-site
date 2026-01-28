@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
 
+
 export default function App() {
   const [step, setStep] = useState("ask"); // "ask" | "yay"
   const [noCount, setNoCount] = useState(0);
   const [shake, setShake] = useState(false);
+  const [userImage, setUserImage] = useState(null);
+
 
   const noPhrases = useMemo(
     () => [
@@ -115,29 +118,69 @@ export default function App() {
 }
 
 function YayScreen({ onRestart }) {
+  const [images, setImages] = useState([
+    "/default.jpg", // initial full-size image
+  ]);
+
+  const handleUpload = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Please upload an image file.");
+      return;
+    }
+
+    const url = URL.createObjectURL(file);
+    setImages((prev) => [...prev, url]);
+  };
+
+  const isSingle = images.length === 1;
+
   return (
     <div style={styles.center}>
       <div style={{ ...styles.card, ...styles.yayCard }}>
         <div style={styles.bigHeart}>💘</div>
-        <h1 style={{ ...styles.title, marginBottom: 10 }}>YAY!!!</h1>
-        <p style={{ ...styles.subtitle, marginBottom: 18 }}>
+
+        <h1 style={{ ...styles.title, marginBottom: 6 }}>YAY!!!</h1>
+        <p style={{ ...styles.subtitle, marginBottom: 14 }}>
           You said YES 🥰
           <br />
-          Screenshot this and send it to me!
+          Save your memories here.
         </p>
 
-        {/* Photo area */}
-        <div style={styles.photoFrame}>
-          <img
-            src="/valentine.jpg"
-            alt="Valentine"
-            style={styles.photo}
-            draggable="false"
-          />
-          <div style={styles.photoCaption}>Our photo 💞</div>
+        {/* Dynamic image area */}
+        <div
+          style={{
+            ...(isSingle ? styles.singleImageWrap : styles.gallery),
+          }}
+        >
+          {images.map((src, index) => (
+            <div
+              key={index}
+              style={isSingle ? styles.singleImageItem : styles.galleryItem}
+            >
+              <img
+                src={src}
+                alt={`memory-${index}`}
+                style={isSingle ? styles.singleImage : styles.galleryImage}
+              />
+            </div>
+          ))}
         </div>
 
-        <div style={{ display: "flex", gap: 12, justifyContent: "center", flexWrap: "wrap", marginTop: 18 }}>
+        {/* Upload more */}
+        <label style={styles.uploadMore}>
+          <input
+            type="file"
+            accept="image/*"
+            onChange={handleUpload}
+            style={{ display: "none" }}
+          />
+          ➕ Upload another photo
+        </label>
+
+        <div style={{ marginTop: 18 }}>
           <button onClick={onRestart} style={styles.secondaryBtn}>
             Play again
           </button>
@@ -148,6 +191,9 @@ function YayScreen({ onRestart }) {
     </div>
   );
 }
+
+
+
 
 
 function BackgroundGlow() {
@@ -404,29 +450,98 @@ const styles = {
     zIndex: 0,
   },
 
-  photoFrame: {
-  width: "min(420px, 88vw)",
-  margin: "0 auto",
-  borderRadius: 18,
-  overflow: "hidden",
-  border: "1px solid rgba(255,255,255,0.18)",
-  background: "rgba(255,255,255,0.08)",
-  boxShadow: "0 18px 60px rgba(0,0,0,0.35)",
-},
-
-  photo: {
+    /* ===== Single image (initial full-size state) ===== */
+  singleImageWrap: {
     width: "100%",
-    height: "260px",
+    marginBottom: 14,
+  },
+
+  singleImageItem: {
+    width: "100%",
+    height: 320,
+    borderRadius: 18,
+    overflow: "hidden",
+    border: "1px solid rgba(255,255,255,0.18)",
+    background: "rgba(255,255,255,0.08)",
+    boxShadow: "0 18px 60px rgba(0,0,0,0.45)",
+  },
+
+  singleImage: {
+    width: "100%",
+    height: "100%",
     objectFit: "cover",
     display: "block",
   },
 
-  photoCaption: {
-    padding: "10px 12px",
-    fontSize: 12.5,
-    color: "rgba(255,255,255,0.78)",
-    borderTop: "1px solid rgba(255,255,255,0.12)",
+  /* ===== Gallery (after multiple uploads) ===== */
+  gallery: {
+    display: "grid",
+    gridTemplateColumns: "repeat(auto-fill, minmax(120px, 1fr))",
+    gap: 10,
+    marginBottom: 14,
+  },
+
+  galleryItem: {
+    borderRadius: 14,
+    overflow: "hidden",
+    border: "1px solid rgba(255,255,255,0.18)",
+    background: "rgba(255,255,255,0.08)",
+    boxShadow: "0 10px 30px rgba(0,0,0,0.35)",
+  },
+
+  galleryImage: {
+    width: "100%",
+    height: 120,
+    objectFit: "cover",
+    display: "block",
+  },
+
+  /* ===== Upload area ===== */
+  uploadMore: {
+    display: "inline-block",
+    marginTop: 8,
+    padding: "10px 14px",
+    borderRadius: 14,
+    background: "rgba(255,255,255,0.10)",
+    border: "1px dashed rgba(255,255,255,0.25)",
+    cursor: "pointer",
+    fontSize: 13.5,
+    color: "rgba(255,255,255,0.9)",
     textAlign: "center",
   },
+
+  /* ===== Optional: upload placeholder (if you still use it elsewhere) ===== */
+  uploadBox: {
+    width: "100%",
+    height: 260,
+    margin: "0 auto 14px",
+    borderRadius: 18,
+    border: "2px dashed rgba(255,255,255,0.25)",
+    background: "rgba(255,255,255,0.06)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    cursor: "pointer",
+    overflow: "hidden",
+    boxShadow: "0 18px 60px rgba(0,0,0,0.35)",
+  },
+
+  uploadPlaceholder: {
+    display: "flex",
+    flexDirection: "column",
+    alignItems: "center",
+    gap: 8,
+    color: "rgba(255,255,255,0.8)",
+    fontSize: 14,
+  },
+
+  uploadedPhoto: {
+    width: "100%",
+    height: "100%",
+    objectFit: "cover",
+  },
+
+
+
 
 };
